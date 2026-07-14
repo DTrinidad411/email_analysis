@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Malicious Email Analysis</title>
+    <style>
+        body {
+            background-color: #1e1e1e;
+            color: #e0e0e0;
+            font-family: 'Georgia', 'Times New Roman', serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: #94b2e6;
+            text-align: center;
+            font-size: 2.4rem;
+            font-weight: normal;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+        }
+
+        .divider {
+            border: none;
+            border-top: 1px solid #4a6fa5;
+            margin-bottom: 35px;
+        }
+
+        h2 {
+            color: #5b84c4;
+            font-size: 1.25rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 40px;
+            margin-bottom: 15px;
+        }
+
+        p {
+            margin-bottom: 20px;
+            font-size: 1.05rem;
+        }
+
+        ul {
+            margin-bottom: 25px;
+            padding-left: 20px;
+        }
+
+        li {
+            margin-bottom: 15px;
+            font-size: 1.05rem;
+            padding-left: 5px;
+        }
+
+        .table-title {
+            color: #94b2e6;
+            font-size: 1.2rem;
+            font-weight: bold;
+            letter-spacing: 1px;
+            margin-top: 50px;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            font-family: Arial, sans-serif;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            margin-bottom: 40px;
+            font-family: Arial, sans-serif;
+            font-size: 0.95rem;
+            background-color: #252525;
+        }
+
+        th, td {
+            border: 1px solid #444;
+            padding: 12px 15px;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        th {
+            background-color: #2d3545;
+            color: #94b2e6;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 0.5px;
+        }
+
+        tr:nth-child(even) {
+            background-color: #1b1b1b;
+        }
+
+        /* Subtle responsiveness for the table on small screens */
+        @media (max-width: 600px) {
+            table, thead, tbody, th, td, tr {
+                display: block;
+            }
+            thead tr {
+                position: absolute;
+                top: -9999px;
+                left: -9999px;
+            }
+            tr {
+                border: 1px solid #444;
+                margin-bottom: 15px;
+            }
+            td {
+                border: none;
+                border-bottom: 1px solid #333;
+                position: relative;
+                padding-left: 45%;
+            }
+            td:before {
+                position: absolute;
+                top: 12px;
+                left: 15px;
+                width: 40%;
+                padding-right: 10px;
+                white-space: nowrap;
+                font-weight: bold;
+                color: #5b84c4;
+            }
+            td:nth-of-type(1):before { content: "IOC TYPE"; }
+            td:nth-of-type(2):before { content: "LOOK FOR"; }
+            td:nth-of-type(3):before { content: "TOOLS"; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <h1>Malicious Email Analysis</h1>
+    <hr class="divider">
+
+    <p>Analyzing a real-world malicious email is a lot like performing a digital autopsy. You are looking for the hidden "fingerprints"—the Indicators of Compromise (IOCs)—left behind by the attacker to help you block future attacks, hunt for threats in your network, and build detection rules.</p>
+    
+    <p>To safely dismantle a malicious email and extract high-value IOCs, you should follow a structured, step-by-step methodology.</p>
+
+    <h2>Phase 1: Safe Preservation & Setup</h2>
+    <p>Before touching anything, remember the golden rule of malware analysis: never interact with the email content directly in a live production environment.</p>
+    <ul>
+        <li><strong>Export the Email:</strong> Download the raw email sample as an .eml or .msg file.</li>
+        <li><strong>Isolate Your Environment:</strong> Open the raw text of the email inside a dedicated analysis virtual machine (like Kali Linux or a sandboxed Windows environment), or open it using a plain text editor (like Notepad++ or VS Code) to prevent scripts or links from firing automatically.</li>
+    </ul>
+
+    <h2>Phase 2: Header Analysis (Infrastructure IOCs)</h2>
+    <p>Email headers act as the shipping manifest. They reveal where the email actually came from, rather than what the display name claims. Paste the raw headers into parsing tools like Google Messageheader or MXToolbox to extract the following:</p>
+    <ul>
+        <li><strong>True Originating IP (X-Originating-IP or the first Received hop):</strong> The actual IP address of the server that sent the mail.</li>
+        <li><strong>Sender Domains (From, Reply-To, Return-Path):</strong> Look for mismatches. For example, if the From header says <code style="font-family: monospace; color: #ff9e9e;">security@microsoft.com</code> but the Return-Path points to <code style="font-family: monospace; color: #ff9e9e;">attacker@bad-domain[.]com</code>, you have a spoofing indicator.</li>
+        <li><strong>Authentication Failures:</strong> Check the Authentication-Results section. Look at the SPF, DKIM, and DMARC status. A Fail across these protocols on an email impersonating a major brand is an immediate red flag.</li>
+    </ul>
+
+    <h2>Phase 3: Body & URL Analysis (Network IOCs)</h2>
+    <p>Attackers rely on links for credential harvesting or malware staging.</p>
+    <ul>
+        <li><strong>Extract URLs Safely:</strong> Do not click them. Use tools like CyberChef (the "Extract URLs" recipe) or URL Extractor to pull all hyperlinks out of the raw HTML.</li>
+        <li><strong>Analyze the Domains:</strong> Look for typosquatting (e.g., m&iacute;crosoft.com instead of microsoft.com) or lookalike domains.</li>
+        <li><strong>Check Domain Reputation:</strong> Submit the root domain to threat intelligence aggregators like Virus Total, Cisco Talos, or URLScan.io to see its age and reputation. Newly registered domains (less than 30 days old) are heavily associated with phishing campaigns.</li>
+    </ul>
+
+    <h2>Phase 4: Attachment Analysis (Host & Payload IOCs)</h2>
+    <p>If the email contains an attachment (e.g., .zip, .exe, .pdf, .hta), treating it with extreme care is paramount.</p>
+    <ul>
+        <li><strong>Calculate File Hashes:</strong> Without opening the file, run a command to get its cryptographic fingerprint (MD5, SHA-1, or SHA-256).</li>
+        <li><strong>Check Hash Reputation:</strong> Search for the SHA-256 hash on Virus Total. If other security vendors have already flagged it, you will immediately get a malware classification.</li>
+        <li><strong>Detonate in a Sandbox:</strong> If the hash is completely unknown (a zero-day), upload the file to an interactive automated sandbox like Any.Run or Hybrid Analysis. Let the sandbox run the file and observe its behavior to extract deep host-based IOCs:
+            <ul style="margin-top: 10px; margin-bottom: 0;">
+                <li>IP addresses or domains the malware attempts to contact (C2 infrastructure).</li>
+                <li>Registry keys modified for persistence.</li>
+                <li>Files dropped or created on the system.</li>
+            </ul>
+        </li>
+    </ul>
+
+    <div class="table-title">Technical Summary of IOC Extraction</div>
+    <table>
+        <thead>
+            <tr>
+                <th>IOC Type</th>
+                <th>What You Are Looking For</th>
+                <th>Recommended Analysis Tool(s)</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><strong>Infrastructure</strong></td>
+                <td>Originating IP, Return-Path, SPF/DKIM failures</td>
+                <td>MXToolbox, Google Messageheader, Phish Tool</td>
+            </tr>
+            <tr>
+                <td><strong>Network</strong></td>
+                <td>Phishing URLs, Typosquatted Domains, C2 IPs</td>
+                <td>CyberChef, URLScan.io, Virus Total</td>
+            </tr>
+            <tr>
+                <td><strong>Host / Payload</strong></td>
+                <td>File Hashes (SHA-256), Malicious macros, dropped files</td>
+                <td>Any.Run, Hybrid Analysis, Virus Total</td>
+            </tr>
+        </tbody>
+    </table>
+
+</div>
+
+</body>
+</html>
